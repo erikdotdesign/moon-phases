@@ -11,7 +11,6 @@ import envNz from "./textures/environment/nz.webp";
 import envPx from "./textures/environment/px.webp";
 import envPy from "./textures/environment/py.webp";
 import envPz from "./textures/environment/pz.webp";
-import { MoonPhase } from "./moonStateReducer";
 
 const ENVIRONMENT_TEXTURES = [envPx, envNx, envPy, envNy, envPz, envNz];
 const CAMERA_FOV = 45;
@@ -39,56 +38,6 @@ export interface ViewerOptions {
   controls?: boolean;
   onZoomChange?: (zoom: number) => void;
 }
-
-const MoonShader = {
-  uniforms: {
-    map: { value: null },       // base color
-    bumpMap: { value: null },   // bump texture
-    bumpScale: { value: 0.05 }, // how strong the bump is
-    phase: { value: 0.0 },      // 0–2π
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    varying vec3 vNormal;
-
-    uniform sampler2D bumpMap;
-    uniform float bumpScale;
-
-    void main() {
-      vUv = uv;
-
-      // Sample bump map
-      float bump = texture2D(bumpMap, uv).r;
-      
-      // Perturb normal in local space
-      vec3 displacedNormal = normalize(normal + normal * bump * bumpScale);
-      vNormal = normalize(normalMatrix * displacedNormal);
-
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D map;
-    uniform float phase;
-
-    varying vec2 vUv;
-    varying vec3 vNormal;
-
-    void main() {
-      vec3 texColor = texture2D(map, vUv).rgb;
-
-      // Compute light direction based on phase
-      vec3 lightDir = normalize(vec3(cos(phase - 1.5708), 0.0, sin(phase - 1.5708)));
-
-      float lighting = dot(normalize(vNormal), lightDir);
-
-      // Smooth edge for crescent/moon phases
-      float mask = smoothstep(-0.05, 0.05, lighting);
-
-      gl_FragColor = vec4(texColor * mask, 1.0);
-    }
-  `
-};
 
 export class MoonViewer {
   private scene = new THREE.Scene();
@@ -208,11 +157,15 @@ export class MoonViewer {
     this.scene.remove(this.lightGroup);
     this.lightGroup.clear();
 
-    const ambient = new THREE.AmbientLight(0xffffff, 1.5);
-    const key = new THREE.DirectionalLight(0xffffff, 1.5);
-    key.position.set(5, 3, 5);
-    this.lightGroup.add(ambient, key);
+    // Weak ambient so night side isn't pitch black
+    const ambient = new THREE.AmbientLight(0xffffff, 0.05);
 
+    // Strong directional light to simulate Sun
+    const sun = new THREE.DirectionalLight(0xffffff, 7); // higher intensity
+    sun.position.set(5, 3, 5);
+    sun.castShadow = false;
+
+    this.lightGroup.add(ambient, sun);
     this.scene.add(this.lightGroup);
   }
 
@@ -220,11 +173,25 @@ export class MoonViewer {
     this.currentPhase = THREE.MathUtils.clamp(normalized, 0, 1);
     if (!this.sphere) return;
 
-    const radians = this.currentPhase * Math.PI * 2;
-    (this.sphere.material as THREE.ShaderMaterial).uniforms.phase.value = radians;
+    // Radians for Moon rotation (libration) – no offset
+    const librationRadians = this.currentPhase * Math.PI * 2;
 
-    this.sphere.rotation.y = LIBRATION_LONG * Math.sin(radians);
-    this.sphere.rotation.x = this.baseTilt * -1 + LIBRATION_LAT * Math.sin(radians / 2);
+    // --- Rotate sphere for libration ---
+    const librationY = LIBRATION_LONG * Math.sin(librationRadians);     
+    const librationX = LIBRATION_LAT  * Math.sin(librationRadians / 2);  
+    this.sphere.rotation.y = librationY;
+    this.sphere.rotation.x = this.baseTilt * -1 + librationX;
+
+    // Radians for light position (offset by π so 0 → new moon)
+    const lightRadians = this.currentPhase * Math.PI * 2 - Math.PI;
+
+    // --- Move directional light to simulate Moon phase ---
+    this.lightGroup.children.forEach((light) => {
+      if (light instanceof THREE.DirectionalLight) {
+        light.position.set(Math.cos(lightRadians) * 5, 0, Math.sin(lightRadians) * 5);
+        light.lookAt(0, 0, 0);
+      }
+    });
   }
 
   onPhaseUpdate(callback: (phase: number) => void) {
@@ -251,9 +218,7 @@ export class MoonViewer {
     if (this.sphere) {
       const mat = this.sphere.material as THREE.MeshPhongMaterial;
       if (mat.bumpMap) {
-        // Use radius stored in userData or fallback to 1
-        const r = (this.sphere.userData.radius as number) ?? 1;
-        mat.bumpScale = enabled ? r / 350 : 0;
+        mat.bumpScale = enabled ? 0.5 : 0;
         mat.needsUpdate = true;
       }
     }
@@ -300,30 +265,37 @@ export class MoonViewer {
   async setMoon(opts: MoonOptions) {
     const { phase = 0, textures, tilt = 0, radius = 1 } = opts;
 
-    const [baseTex, bumpTex] =
-      await Promise.all([
-        this.loadTexture(textures.map),
-        this.loadTexture(textures.bump)
-      ]);
+    const [baseTex, bumpTex] = await Promise.all([
+      this.loadTexture(textures.map),
+      this.loadTexture(textures.bump),
+    ]);
 
+    // Remove old sphere if exists
     this.disposeAndRemove(this.sphere);
 
-    const geom = new THREE.SphereGeometry(PLANET_RADIUS, 96, 96);
-    const mat = new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.clone(MoonShader.uniforms),
-      vertexShader: MoonShader.vertexShader,
-      fragmentShader: MoonShader.fragmentShader,
+    // Sphere geometry
+    const geom = new THREE.SphereGeometry(PLANET_RADIUS, 128, 128);
+
+    // Use built-in Phong material with bump map
+    const mat = new THREE.MeshStandardMaterial({
+      map: baseTex,
+      roughness: 1,
+      metalness: 0,
+      bumpMap: bumpTex,
+      bumpScale: this.showElevation ? 0.5 : 0
     });
-    mat.uniforms.map.value = baseTex;
 
     this.sphere = new THREE.Mesh(geom, mat);
     this.sphere.userData.radius = radius;
     this.baseTilt = this.degreesToRadians(tilt);
     this.sphere.rotation.x = this.baseTilt * -1;
+
     this.scene.add(this.sphere);
 
+    // Set initial phase lighting
     this.setPhase(phase);
 
+    // Optionally add to bloom selection
     if (this.showBloom && this.bloomEffect) {
       this.bloomEffect.selection.add(this.sphere);
     }
@@ -344,15 +316,19 @@ export class MoonViewer {
         this.currentPhase += this.phaseSpeed * dt;
         this.currentPhase %= 1;
 
-        const radians = this.currentPhase * Math.PI * 2;
+        const radiansForLight = this.currentPhase * Math.PI * 2 - Math.PI;
 
-        // --- Update shader phase for lighting ---
-        (this.sphere.material as THREE.ShaderMaterial).uniforms.phase.value = radians;
+        // Update light
+        this.lightGroup.children.forEach((light) => {
+          if (light instanceof THREE.DirectionalLight) {
+            light.position.set(Math.cos(radiansForLight) * 5, 0, Math.sin(radiansForLight) * 5);
+            light.lookAt(0, 0, 0);
+          }
+        });
 
-        // --- Libration for Earth view ---
-        const librationY = LIBRATION_LONG * Math.sin(radians);      // longitude wobble
-        const librationX = LIBRATION_LAT  * Math.sin(radians / 2);  // latitude wobble
-
+        // Libration (rotation) uses unshifted radians
+        const librationY = LIBRATION_LONG * Math.sin(this.currentPhase * Math.PI * 2);
+        const librationX = LIBRATION_LAT  * Math.sin(this.currentPhase * Math.PI);
         this.sphere.rotation.y = librationY;
         this.sphere.rotation.x = this.baseTilt * -1 + librationX;
 
