@@ -36,20 +36,18 @@ const PhaseButtons = ({
   }];
 
   return (
-    <div className="c-app__controls c-app__controls--bottom">
-      <div className="c-button-group">
-        {
-          phases.map((p, i) => (
-            <Button
-              modifier={[...(phaseLabel(phase) === p.name ? ["radio-active"] : []), "radio", "icon"]}
-              spaceDecor
-              key={i}
-              onClick={() => setPhase(i / 8)}>
-              { p.svg }
-            </Button>
-          ))
-        }
-      </div>
+    <div className="c-button-group">
+      {
+        phases.map((p, i) => (
+          <Button
+            modifier={[...(phaseLabel(phase) === p.name ? ["radio-active"] : []), "radio", "icon"]}
+            spaceDecor
+            key={i}
+            onClick={() => setPhase(i / 8)}>
+            { p.svg }
+          </Button>
+        ))
+      }
     </div>
   );
 };

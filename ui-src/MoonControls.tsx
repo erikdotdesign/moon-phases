@@ -22,7 +22,6 @@ const MoonControls = ({
         <PhaseControls
           phase={moonState.phase}
           setPhase={(phase: number) => {
-            // Directly update MoonViewer
             if (viewerRef.current) {
               viewerRef.current.setPhase(phase);
               
