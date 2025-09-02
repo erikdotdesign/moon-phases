@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { MoonPhase } from "./moonStateReducer";
+import { phaseLabel } from "./helpers";
 
 export type Recorder = {
   recording: boolean;
@@ -10,7 +10,7 @@ export type Recorder = {
   videoUrl: string | null;
 };
 
-const useRecorder = (canvasRef: React.RefObject<HTMLCanvasElement>): Recorder => {
+const useRecorder = (canvasRef: React.RefObject<HTMLCanvasElement>, phase: number): Recorder => {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<BlobPart[]>([]);
   const stillImageDataUrl = useRef<string>("");
@@ -50,10 +50,10 @@ const useRecorder = (canvasRef: React.RefObject<HTMLCanvasElement>): Recorder =>
         reader.onload = () => {
           parent.postMessage({
             pluginMessage: {
-              type: "add-moon-video",
+              type: "add-moon-phase-video",
               video: reader.result,
               image: stillImageDataUrl.current,
-              phase: "NEEDS RE-NAME UTILITY",
+              phase: phaseLabel(phase),
             },
           }, "*");
           setRecording(false);
@@ -71,9 +71,9 @@ const useRecorder = (canvasRef: React.RefObject<HTMLCanvasElement>): Recorder =>
     if (!canvasRef.current) return;
     const img = canvasRef.current.toDataURL("image/png");
     parent.postMessage({ pluginMessage: { 
-      type: "add-moon-image", 
+      type: "add-moon-phase-image", 
       image: img, 
-      phase: "NEEDS RE-NAME UTILITY"
+      phase: phaseLabel(phase)
     } }, "*");
   };
 

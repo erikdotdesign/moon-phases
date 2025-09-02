@@ -1,9 +1,9 @@
 import { MoonState, MoonAction } from "./moonStateReducer";
+import { MoonViewer } from "./moonViewer";
 import { Recorder } from './useRecorder';
-import RotationControls from "./RotationControls";
+import PhaseControls from "./PhaseControls";
 import LayerControls from "./LayerControls";
 import PlayerControls from './PlayerControls';
-import { MoonViewer } from "./moonViewer";
 
 const MoonControls = ({
   moonState,
@@ -19,7 +19,7 @@ const MoonControls = ({
   return (
     <div className="c-app__controls c-app__controls--right">
       <div className="c-app__control-group">
-        <RotationControls
+        <PhaseControls
           phase={moonState.phase}
           setPhase={(phase: number) => {
             // Directly update MoonViewer

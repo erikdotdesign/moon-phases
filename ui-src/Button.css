@@ -62,13 +62,15 @@
   }
 
   &.c-button--radio {
-    color: var(--color-text-light);
+    color: var(--color-text-lightest);
     font-weight: normal;
     box-shadow: none;
     z-index: 2;
     background: none;
+    border-radius: 100%;
 
     &:hover {
+      color: var(--color-text-lighter);
       background: var(--color-bg-z1) !important;
     }
   }
@@ -76,11 +78,12 @@
   &.c-button--radio-active {
     color: var(--color-text-base);
     font-weight: bold;
-    box-shadow: 0 0 0 1px inset var(--color-border-z3) !important;
+    /* box-shadow: 0 0 0 1px inset var(--color-border-z3) !important; */
     z-index: 2;
     background: var(--color-bg-z1);
 
     &:hover {
+      color: var(--color-text-base);
       background: var(--color-bg-z1) !important;
     }
 
@@ -124,9 +127,9 @@
   &.c-button--planet {
     justify-content: flex-start;
     overflow: visible;
-    gap: 24px;
+    /* gap: 24px; */
     box-shadow: none;
-    padding: 16px 24px;
+    /* padding: 16px 24px; */
 
     &:hover {
       box-shadow: 0 0 0 1px inset var(--color-border-z2);

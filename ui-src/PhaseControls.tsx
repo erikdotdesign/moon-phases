@@ -1,7 +1,7 @@
 import Control from "./Control";
 import FieldSet from "./FieldSet";
 
-const RotationControls = ({
+const PhaseControls = ({
   phase,
   setPhase,
   phaseSpeed,
@@ -17,7 +17,7 @@ const RotationControls = ({
       label="Phase"
       spaceDecor>
       <Control
-        label="Phase"
+        label="Shift"
         type="range"
         min={0}
         max={1}
@@ -38,4 +38,4 @@ const RotationControls = ({
   );
 };
 
-export default RotationControls;
+export default PhaseControls;

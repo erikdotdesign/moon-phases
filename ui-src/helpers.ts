@@ -6,6 +6,7 @@ export const phaseLabel = (phase: number) => {
   if (phase < 0.625) return "Full Moon";
   if (phase < 0.75) return "Waning Gibbous";
   if (phase < 0.875) return "Last Quarter";
+  if (phase === 1) return "New Moon";
   return "Waning Crescent";
 };
 

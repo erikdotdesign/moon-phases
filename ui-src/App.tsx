@@ -6,6 +6,7 @@ import usePluginStorage from "./usePluginStorage";
 import MoonCanvas from "./MoonCanvas";
 import MoonControls from "./MoonControls";
 import "./App.css";
+import PhaseButtons from "./PhaseButtons";
 
 const App = () => {
   const [moonState, moonStateDispatch] = useReducer(moonReducer, {
@@ -20,7 +21,7 @@ const App = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useMoonViewer(canvasRef, moonState, moonStateDispatch);
-  const recorderRef = useRecorder(canvasRef);
+  const recorderRef = useRecorder(canvasRef, moonState.phase);
 
   usePluginStorage(
     moonState, 
@@ -31,9 +32,22 @@ const App = () => {
   return (
     <main className="c-app">
       <section className="c-app__body">
-        <MoonCanvas
-          canvasRef={canvasRef}
-          recorderRef={recorderRef} />
+        <div className="c-app__canvas-controls figma-dark">
+          <MoonCanvas
+            canvasRef={canvasRef}
+            recorderRef={recorderRef} />
+          <PhaseButtons
+            phase={moonState.phase}
+            setPhase={(phase: number) => {
+              if (viewerRef.current) {
+                viewerRef.current.setPhase(phase);
+              }
+              moonStateDispatch({
+                type: "SET_PHASE",
+                phase
+              })
+            }} />
+        </div>
         <MoonControls
           moonState={moonState}
           moonStateDispatch={moonStateDispatch}

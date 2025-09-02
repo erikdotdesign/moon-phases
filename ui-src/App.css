@@ -88,6 +88,14 @@
   overflow: hidden;
 }
 
+.c-app__canvas-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 510px;
+  background: #000;
+}
+
 .c-app__controls {
   position: relative;
   display: flex;
@@ -125,6 +133,22 @@
     padding: 20px 16px;
     min-width: 136px;
     overflow: hidden !important;
+  }
+
+  &.c-app__controls--bottom {
+    gap: initial;
+    padding: 20px 16px;
+    justify-content: center;
+    background: #000;
+    overflow: visible;
+
+    .c-button-group {
+      width: auto;
+    }
+
+    button {
+      flex-grow: 0;
+    }
   }
 }
 
@@ -264,8 +288,8 @@
 
 .h-crosshair {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: 0px;
+  height: 0px;
   overflow: visible;
 
   &:before,
