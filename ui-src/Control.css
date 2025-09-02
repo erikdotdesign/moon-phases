@@ -340,6 +340,11 @@
   &::selection {
     background-color: var(--color-bg-z0);
   }
+
+  span {
+    color: var(--color-text-lighter);
+    font-weight: normal;
+  }
 }
 
 .c-control__input-wrap {

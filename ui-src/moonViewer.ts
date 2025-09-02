@@ -102,6 +102,7 @@ export class MoonViewer {
       enableDamping: true, 
       dampingFactor: 0.1, 
       enablePan: false, 
+      enableRotate: false,
       enableZoom: true, 
       minDistance: 1.5, 
       maxDistance: 10 
@@ -225,8 +226,8 @@ export class MoonViewer {
     return () => (this.phaseListeners = this.phaseListeners.filter(fn => fn !== callback));
   }
 
-  setPhaseSpeed(radPerSec: number) {
-    this.phaseSpeed = radPerSec;
+  setPhaseSpeed(cyclePerSec: number) {
+    this.phaseSpeed = cyclePerSec;
   }
 
   // === Animation ===

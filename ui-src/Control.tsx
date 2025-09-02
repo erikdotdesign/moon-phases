@@ -9,6 +9,7 @@ export type ControlProps =  React.InputHTMLAttributes<HTMLInputElement | HTMLSel
   children?: React.ReactNode;
   inputRef?: any;
   label?: string;
+  labelAlt?: string;
   modifier?: string | string[];
   replacement?: React.ReactNode;
   left?: React.ReactNode;
@@ -21,6 +22,7 @@ export type ControlProps =  React.InputHTMLAttributes<HTMLInputElement | HTMLSel
 const Control = ({
   inputRef,
   label,
+  labelAlt,
   as: Tag = 'input',
   containerAs: ContainerTag = "label",
   containerProps,
@@ -43,9 +45,9 @@ const Control = ({
   return (
     <ContainerTag className={`c-control ${modifierClasses} ${props.type ? `c-control--${props.type}` : ""} ${icon ? `c-control--icon` : ""}`} {...containerProps}>
       {
-        label
+        label || labelAlt
         ? <div className="c-control__label">
-            { label }
+            { label } <span>{ labelAlt }</span>
           </div>
         : null
       }
