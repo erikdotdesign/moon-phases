@@ -22,13 +22,13 @@ const App = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useMoonViewer(canvasRef, moonState, moonStateDispatch);
-  const recorderRef = useRecorder(canvasRef, moonState.phase);
+  const recorderRef = useRecorder(canvasRef, viewerRef, moonState.phase);
 
-  usePluginStorage(
-    moonState, 
-    moonStateDispatch, 
-    viewerRef
-  );
+  // usePluginStorage(
+  //   moonState, 
+  //   moonStateDispatch, 
+  //   viewerRef
+  // );
 
   return (
     <main className="c-app">

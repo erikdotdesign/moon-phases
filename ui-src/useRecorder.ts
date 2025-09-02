@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { phaseLabel } from "./helpers";
+import { MoonViewer } from "./moonViewer";
 
 export type Recorder = {
   recording: boolean;
@@ -10,7 +11,11 @@ export type Recorder = {
   videoUrl: string | null;
 };
 
-const useRecorder = (canvasRef: React.RefObject<HTMLCanvasElement>, phase: number): Recorder => {
+const useRecorder = (
+  canvasRef: React.RefObject<HTMLCanvasElement>, 
+  viewerRef: React.RefObject<MoonViewer>,
+  phase: number
+): Recorder => {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<BlobPart[]>([]);
   const stillImageDataUrl = useRef<string>("");
@@ -67,9 +72,9 @@ const useRecorder = (canvasRef: React.RefObject<HTMLCanvasElement>, phase: numbe
       recorderRef.current.stop();
     });
 
-  const snapshot = () => {
+  const snapshot = async () => {
     if (!canvasRef.current) return;
-    const img = canvasRef.current.toDataURL("image/png");
+    const img = await viewerRef.current?.renderOnce();
     parent.postMessage({ pluginMessage: { 
       type: "add-moon-phase-image", 
       image: img, 

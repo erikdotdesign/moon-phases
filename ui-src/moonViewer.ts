@@ -130,9 +130,9 @@ export class MoonViewer {
 
     this.bloomEffect = new SelectiveBloomEffect(this.scene, this.camera, { 
       mipmapBlur: true, 
-      luminanceThreshold: 0, 
-      intensity: 2, 
-      radius: 0.5 
+      luminanceThreshold: 0.05,
+      intensity: 1, 
+      radius: 0.6
     });
     const effectPass = new EffectPass(this.camera, this.bloomEffect);
 
@@ -146,7 +146,7 @@ export class MoonViewer {
     this.lightGroup.clear();
 
     const ambient = new THREE.AmbientLight(0xffffff, 0.05);
-    const sun = new THREE.DirectionalLight(0xffffff, 7);
+    const sun = new THREE.DirectionalLight(0xffffff, 6);
     sun.position.set(5, 3, 5);
 
     this.lightGroup.add(ambient, sun);
@@ -257,17 +257,23 @@ export class MoonViewer {
     this.phaseSpeed = 0;
   }
 
-  async renderOnce(): Promise<string> {
-    return new Promise(resolve => requestAnimationFrame(() => {
-      this.composer?.render();
-      resolve(this.renderer.domElement.toDataURL("image/png"));
-    }));
+  async renderOnce(headless = false): Promise<string> {
+    return new Promise((resolve) => {
+      if (headless) {
+        this.composer?.render();
+      }
+      requestAnimationFrame(() => {
+        resolve(this.renderer.domElement.toDataURL("image/png"));
+      });
+    });
   }
 
   // === Helpers ===
   private applyBloom() {
     if (!this.sphere || !this.bloomEffect) return;
-    this.showBloom ? this.bloomEffect.selection.add(this.sphere) : this.bloomEffect.selection.delete(this.sphere);
+    this.showBloom 
+    ? this.bloomEffect.selection.add(this.sphere) 
+    : this.bloomEffect.selection.delete(this.sphere);
   }
 
   private applyLibration() {
