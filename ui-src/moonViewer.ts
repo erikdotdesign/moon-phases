@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
 import { EffectComposer, EffectPass, RenderPass, SelectiveBloomEffect } from "postprocessing";
-
 import { TextureMap } from "./moon";
 
 // Environment textures
@@ -12,16 +11,13 @@ import envPx from "./textures/environment/px.webp";
 import envPy from "./textures/environment/py.webp";
 import envPz from "./textures/environment/pz.webp";
 
-const ENVIRONMENT_TEXTURES = [envPx, envNx, envPy, envNy, envPz, envNz];
-const CAMERA_FOV = 45;
-const CAMERA_NEAR = 0.1;
-const CAMERA_FAR = 1000;
+const ENV_TEXTURES = [envPx, envNx, envPy, envNy, envPz, envNz];
+const CAMERA_CONFIG = { fov: 45, near: 0.1, far: 1000 };
 const PLANET_RADIUS = 1;
-const LIBRATION_LONG = THREE.MathUtils.degToRad(7); // ±7° longitude
-const LIBRATION_LAT  = THREE.MathUtils.degToRad(6); // ±6° latitude
+const LIBRATION = { long: THREE.MathUtils.degToRad(7), lat: THREE.MathUtils.degToRad(6) };
 
 export type MoonOptions = {
-  phase?: number, // MoonPhase;
+  phase?: number;
   textures: TextureMap;
   radius?: number;
   tilt?: number;
@@ -41,37 +37,36 @@ export interface ViewerOptions {
 
 export class MoonViewer {
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, CAMERA_NEAR, CAMERA_FAR);
+  private camera = new THREE.PerspectiveCamera(CAMERA_CONFIG.fov, 1, CAMERA_CONFIG.near, CAMERA_CONFIG.far);
   private renderer: THREE.WebGLRenderer;
 
   private composer?: EffectComposer;
   private bloomEffect?: SelectiveBloomEffect;
-
-  private sphere?: THREE.Mesh;
   private controls?: OrbitControls;
+  private sphere?: THREE.Mesh;
 
+  private lightGroup = new THREE.Group();
   private frameId?: number;
   private start = performance.now();
 
   private phaseListeners: ((phase: number) => void)[] = [];
-
   private currentPhase = 0;
   private phaseSpeed = 0;
-  private baseTilt: number = 0;
+  private baseTilt = 0;
+
+  private showLibration = true;
   private showEnvironment = true;
   private showElevation = true;
   private showBloom = true;
 
-  private lightGroup = new THREE.Group();
-
-  constructor(host: HTMLCanvasElement, opts: ViewerOptions = {}) {
-    const {
-      headless = false,
-      width = host.clientWidth,
-      height = host.clientHeight,
-      environment = true,
-      controls = true,
-      onZoomChange
+  constructor(private host: HTMLCanvasElement, opts: ViewerOptions = {}) {
+    const { 
+      headless = false, 
+      width = host.clientWidth, 
+      height = host.clientHeight, 
+      environment = true, 
+      controls = true, 
+      onZoomChange 
     } = opts;
 
     this.renderer = new THREE.WebGLRenderer({
@@ -88,12 +83,12 @@ export class MoonViewer {
     if (environment) this.createEnvironment();
 
     this.initComposer(width, height);
-    this.setLightMode();
+    this.initLights();
 
-    if (!headless) this.initResizeObserver(host);
+    if (!headless) this.initResizeObserver();
   }
 
-  // === Initialization ===
+  // === Initialization Helpers ===
   private initCamera(width: number, height: number) {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
@@ -103,30 +98,64 @@ export class MoonViewer {
 
   private initControls(onZoomChange?: (zoom: number) => void) {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.1;
-    this.controls.enablePan = false;
-    this.controls.enableZoom = true;
-    this.controls.minDistance = 1.5;
-    this.controls.maxDistance = 10;
-    
+    Object.assign(this.controls, { 
+      enableDamping: true, 
+      dampingFactor: 0.1, 
+      enablePan: false, 
+      enableZoom: true, 
+      minDistance: 1.5, 
+      maxDistance: 10 
+    });
     if (onZoomChange) {
-      this.controls.addEventListener("change", () => {
-        const zoom = this.camera.position.distanceTo(this.controls!.target);
-        onZoomChange(zoom);
-      });
+      this.controls.addEventListener("change", () => 
+        onZoomChange(this.camera.position.distanceTo(this.controls!.target))
+      );
     }
   }
 
-  private initResizeObserver(host: HTMLCanvasElement) {
-    const onResize = () => {
-      const { clientWidth: w, clientHeight: h } = host;
+  private initResizeObserver() {
+    new ResizeObserver(() => {
+      const { clientWidth: w, clientHeight: h } = this.host;
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h, false);
       this.composer?.setSize(w, h);
-    };
-    new ResizeObserver(onResize).observe(host);
+    }).observe(this.host);
+  }
+
+  private initComposer(width: number, height: number) {
+    this.composer = new EffectComposer(this.renderer, { multisampling: 4 });
+    const renderPass = new RenderPass(this.scene, this.camera);
+
+    this.bloomEffect = new SelectiveBloomEffect(this.scene, this.camera, { 
+      mipmapBlur: true, 
+      luminanceThreshold: 0, 
+      intensity: 2, 
+      radius: 0.5 
+    });
+    const effectPass = new EffectPass(this.camera, this.bloomEffect);
+
+    this.composer.addPass(renderPass);
+    this.composer.addPass(effectPass);
+    this.composer.setSize(width, height);
+  }
+
+  private initLights() {
+    this.scene.remove(this.lightGroup);
+    this.lightGroup.clear();
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.05);
+    const sun = new THREE.DirectionalLight(0xffffff, 7);
+    sun.position.set(5, 3, 5);
+
+    this.lightGroup.add(ambient, sun);
+    this.scene.add(this.lightGroup);
+  }
+
+  private createEnvironment() {
+    this.scene.background = this.showEnvironment 
+    ? new THREE.CubeTextureLoader().load(ENV_TEXTURES) 
+    : null;
   }
 
   setZoomLevel(distance: number) {
@@ -136,203 +165,80 @@ export class MoonViewer {
     this.camera.updateProjectionMatrix();
   }
 
-  private initComposer(width: number, height: number) {
-    this.composer = new EffectComposer(this.renderer, { multisampling: 4 });
-    const renderPass = new RenderPass(this.scene, this.camera);
-
-    this.bloomEffect = new SelectiveBloomEffect(this.scene, this.camera, {
-      mipmapBlur: true,
-      luminanceThreshold: 0.0,
-      intensity: 2.0,
-      radius: 0.5,
-    });
-
-    const effectPass = new EffectPass(this.camera, this.bloomEffect);
-    this.composer.addPass(renderPass);
-    this.composer.addPass(effectPass);
-    this.composer.setSize(width, height);
-  }
-
-  setLightMode() {
-    this.scene.remove(this.lightGroup);
-    this.lightGroup.clear();
-
-    // Weak ambient so night side isn't pitch black
-    const ambient = new THREE.AmbientLight(0xffffff, 0.05);
-
-    // Strong directional light to simulate Sun
-    const sun = new THREE.DirectionalLight(0xffffff, 7); // higher intensity
-    sun.position.set(5, 3, 5);
-    sun.castShadow = false;
-
-    this.lightGroup.add(ambient, sun);
-    this.scene.add(this.lightGroup);
-  }
-
-  setPhase(normalized: number) {
-    this.currentPhase = THREE.MathUtils.clamp(normalized, 0, 1);
-    if (!this.sphere) return;
-
-    // Radians for Moon rotation (libration) – no offset
-    const librationRadians = this.currentPhase * Math.PI * 2;
-
-    // --- Rotate sphere for libration ---
-    const librationY = LIBRATION_LONG * Math.sin(librationRadians);     
-    const librationX = LIBRATION_LAT  * Math.sin(librationRadians / 2);  
-    this.sphere.rotation.y = librationY;
-    this.sphere.rotation.x = this.baseTilt * -1 + librationX;
-
-    // Radians for light position (offset by π so 0 → new moon)
-    const lightRadians = this.currentPhase * Math.PI * 2 - Math.PI;
-
-    // --- Move directional light to simulate Moon phase ---
-    this.lightGroup.children.forEach((light) => {
-      if (light instanceof THREE.DirectionalLight) {
-        light.position.set(Math.cos(lightRadians) * 5, 0, Math.sin(lightRadians) * 5);
-        light.lookAt(0, 0, 0);
-      }
-    });
-  }
-
-  onPhaseUpdate(callback: (phase: number) => void) {
-    this.phaseListeners.push(callback);
-    return () => {
-      this.phaseListeners = this.phaseListeners.filter(fn => fn !== callback);
-    };
-  }
-
-  private createEnvironment() {
-    const loader = new THREE.CubeTextureLoader();
-    this.scene.background = loader.load(ENVIRONMENT_TEXTURES);
-  }
-
-  toggleEnvironment(show: boolean) {
-    this.showEnvironment = show;
-    this.scene.background = show ? new THREE.CubeTextureLoader().load(ENVIRONMENT_TEXTURES) : null;
+  // === Public Toggles ===
+  toggleEnvironment(enabled: boolean) {
+    this.showEnvironment = enabled;
+    this.createEnvironment();
   }
 
   toggleElevation(enabled: boolean) {
     this.showElevation = enabled;
-
-    // Update existing sphere if it’s using a bump map
     if (this.sphere) {
-      const mat = this.sphere.material as THREE.MeshPhongMaterial;
-      if (mat.bumpMap) {
-        mat.bumpScale = enabled ? 0.5 : 0;
-        mat.needsUpdate = true;
-      }
+      const mat = this.sphere.material as THREE.MeshStandardMaterial;
+      mat.bumpScale = enabled ? 0.5 : 0;
+      mat.needsUpdate = true;
     }
   }
 
   toggleBloom(enabled: boolean) {
     this.showBloom = enabled;
-
-    if (this.sphere && this.bloomEffect) {
-      if (enabled) {
-        this.bloomEffect.selection.add(this.sphere);
-      } else {
-        this.bloomEffect.selection.delete(this.sphere);
-      }
-    }
+    this.applyBloom();
   }
 
-  private degreesToRadians(deg: number) {
-    return (Math.PI * deg) / 180;
+  toggleLibration(enabled: boolean) {
+    this.showLibration = enabled;
+    this.applyLibration();
   }
 
-  private async loadTexture(url?: string) {
-    if (!url) return undefined;
-    return new Promise<THREE.Texture>((resolve, reject) => {
-      new THREE.TextureLoader().load(
-        url,
-        (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          resolve(tex);
-        },
-        undefined,
-        reject
-      );
-    });
-  }
+  // === Moon & Phase ===
+  async setMoon({ phase = 0, textures, tilt = 0, radius = 1 }: MoonOptions) {
+    const [map, bumpMap] = await Promise.all([this.loadTexture(textures.map), this.loadTexture(textures.bump)]);
+    this.disposeMesh(this.sphere);
 
-  private disposeAndRemove(mesh?: THREE.Mesh) {
-    if (!mesh) return;
-    (mesh.material as THREE.Material).dispose();
-    (mesh.geometry as THREE.BufferGeometry).dispose();
-    this.scene.remove(mesh);
-  }
-
-  async setMoon(opts: MoonOptions) {
-    const { phase = 0, textures, tilt = 0, radius = 1 } = opts;
-
-    const [baseTex, bumpTex] = await Promise.all([
-      this.loadTexture(textures.map),
-      this.loadTexture(textures.bump),
-    ]);
-
-    // Remove old sphere if exists
-    this.disposeAndRemove(this.sphere);
-
-    // Sphere geometry
     const geom = new THREE.SphereGeometry(PLANET_RADIUS, 128, 128);
-
-    // Use built-in Phong material with bump map
-    const mat = new THREE.MeshStandardMaterial({
-      map: baseTex,
-      roughness: 1,
-      metalness: 0,
-      bumpMap: bumpTex,
-      bumpScale: this.showElevation ? 0.5 : 0
+    const mat = new THREE.MeshStandardMaterial({ 
+      map, 
+      roughness: 1, 
+      metalness: 0, 
+      bumpMap, 
+      bumpScale: this.showElevation ? 0.5 : 0 
     });
 
     this.sphere = new THREE.Mesh(geom, mat);
     this.sphere.userData.radius = radius;
     this.baseTilt = this.degreesToRadians(tilt);
-    this.sphere.rotation.x = this.baseTilt * -1;
+    this.sphere.rotation.x = -this.baseTilt;
 
     this.scene.add(this.sphere);
-
-    // Set initial phase lighting
     this.setPhase(phase);
-
-    // Optionally add to bloom selection
-    if (this.showBloom && this.bloomEffect) {
-      this.bloomEffect.selection.add(this.sphere);
-    }
+    this.applyBloom();
   }
 
-  // === Animation ===
+  setPhase(normalized: number) {
+    this.currentPhase = THREE.MathUtils.clamp(normalized, 0, 1);
+    this.applyLibration();
+    this.updatePhaseLights();
+  }
+
+  onPhaseUpdate(callback: (phase: number) => void) {
+    this.phaseListeners.push(callback);
+    return () => (this.phaseListeners = this.phaseListeners.filter(fn => fn !== callback));
+  }
+
   setPhaseSpeed(radPerSec: number) {
     this.phaseSpeed = radPerSec;
   }
 
+  // === Animation ===
   startLoop() {
-    const tick = (t: number) => {
-      const dt = (t - this.start) / 1000;
-      this.start = t;
+    const tick = (time: number) => {
+      const dt = (time - this.start) / 1000;
+      this.start = time;
 
-      if (this.sphere && this.phaseSpeed !== 0) {
-        // Advance normalized phase (0–1)
-        this.currentPhase += this.phaseSpeed * dt;
-        this.currentPhase %= 1;
-
-        const radiansForLight = this.currentPhase * Math.PI * 2 - Math.PI;
-
-        // Update light
-        this.lightGroup.children.forEach((light) => {
-          if (light instanceof THREE.DirectionalLight) {
-            light.position.set(Math.cos(radiansForLight) * 5, 0, Math.sin(radiansForLight) * 5);
-            light.lookAt(0, 0, 0);
-          }
-        });
-
-        // Libration (rotation) uses unshifted radians
-        const librationY = LIBRATION_LONG * Math.sin(this.currentPhase * Math.PI * 2);
-        const librationX = LIBRATION_LAT  * Math.sin(this.currentPhase * Math.PI);
-        this.sphere.rotation.y = librationY;
-        this.sphere.rotation.x = this.baseTilt * -1 + librationX;
-
-        // Notify listeners
+      if (this.sphere && this.phaseSpeed) {
+        this.currentPhase = (this.currentPhase + this.phaseSpeed * dt) % 1;
+        this.updatePhaseLights();
+        this.applyLibration();
         this.phaseListeners.forEach(fn => fn(this.currentPhase));
       }
 
@@ -345,19 +251,58 @@ export class MoonViewer {
   }
 
   stopLoop(fullStop = false) {
-    if (fullStop && this.frameId) {
-      cancelAnimationFrame(this.frameId);
-      this.frameId = undefined;
-    }
+    if (fullStop && this.frameId) cancelAnimationFrame(this.frameId);
+    this.frameId = undefined;
     this.phaseSpeed = 0;
   }
 
   async renderOnce(): Promise<string> {
-    return new Promise((resolve) => {
-      requestAnimationFrame(() => {
-        this.composer?.render();
-        resolve(this.renderer.domElement.toDataURL("image/png"));
-      });
+    return new Promise(resolve => requestAnimationFrame(() => {
+      this.composer?.render();
+      resolve(this.renderer.domElement.toDataURL("image/png"));
+    }));
+  }
+
+  // === Helpers ===
+  private applyBloom() {
+    if (!this.sphere || !this.bloomEffect) return;
+    this.showBloom ? this.bloomEffect.selection.add(this.sphere) : this.bloomEffect.selection.delete(this.sphere);
+  }
+
+  private applyLibration() {
+    if (!this.sphere) return;
+
+    if (this.showLibration) {
+      this.sphere.rotation.y = LIBRATION.long * Math.sin(this.currentPhase * Math.PI * 2);
+      this.sphere.rotation.x = -this.baseTilt + LIBRATION.lat * Math.sin(this.currentPhase * Math.PI);
+    } else {
+      this.sphere.rotation.set(-this.baseTilt, 0, 0);
+    }
+  }
+
+  private updatePhaseLights() {
+    const radians = this.currentPhase * Math.PI * 2 - Math.PI;
+    this.lightGroup.children.forEach(light => {
+      if (light instanceof THREE.DirectionalLight) {
+        light.position.set(Math.cos(radians) * 5, 0, Math.sin(radians) * 5);
+        light.lookAt(0, 0, 0);
+      }
     });
   }
-};
+
+  private degreesToRadians(deg: number) { return deg * Math.PI / 180; }
+
+  private loadTexture(url?: string) {
+    if (!url) return Promise.resolve<THREE.Texture | undefined>(undefined);
+    return new Promise<THREE.Texture>((resolve, reject) => {
+      new THREE.TextureLoader().load(url, tex => { tex.colorSpace = THREE.SRGBColorSpace; resolve(tex); }, undefined, reject);
+    });
+  }
+
+  private disposeMesh(mesh?: THREE.Mesh) {
+    if (!mesh) return;
+    (mesh.material as THREE.Material).dispose();
+    mesh.geometry.dispose();
+    this.scene.remove(mesh);
+  }
+}

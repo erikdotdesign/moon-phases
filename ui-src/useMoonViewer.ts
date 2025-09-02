@@ -47,6 +47,10 @@ const usePlanetViewer = (
   }, [moonState.playing, moonState.phaseSpeed]);
 
   useEffect(() => { 
+    viewerRef.current?.toggleLibration(moonState.phaseLibration); 
+  }, [moonState.phaseLibration]);
+
+  useEffect(() => { 
     viewerRef.current?.toggleEnvironment(moonState.showEnvironment); 
   }, [moonState.showEnvironment]);
 

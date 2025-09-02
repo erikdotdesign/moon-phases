@@ -5,12 +5,16 @@ const PhaseControls = ({
   phase,
   setPhase,
   phaseSpeed,
-  setPhaseSpeed
+  setPhaseSpeed,
+  phaseLibration,
+  setPhaseLibration
 }: {
   phase: number;
   setPhase: (phase: number) => void;
   phaseSpeed: number;
   setPhaseSpeed: (phaseSpeed: number) => void;
+  phaseLibration: boolean;
+  setPhaseLibration: (phaseLibration: boolean) => void;
 }) => {
   return (
     <FieldSet 
@@ -34,6 +38,11 @@ const PhaseControls = ({
         value={phaseSpeed}
         right={<span>{phaseSpeed}</span>}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPhaseSpeed(e.target.valueAsNumber)} />
+      <Control
+        label="Libration"
+        type="checkbox"
+        checked={phaseLibration}
+        onChange={() => setPhaseLibration(!phaseLibration)} />
     </FieldSet>
   );
 };

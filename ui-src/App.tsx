@@ -13,6 +13,7 @@ const App = () => {
     playing: true,
     phase: 0,
     phaseSpeed: 0.2,
+    phaseLibration: true,
     showEnvironment: true,
     showElevation: true,
     showBloom: true,

@@ -44,6 +44,13 @@ const MoonControls = ({
               type: "SET_PHASE_SPEED",
               phaseSpeed
             })
+          }}
+          phaseLibration={moonState.phaseLibration}
+          setPhaseLibration={(phaseLibration: boolean) => {
+            moonStateDispatch({
+              type: "SET_PHASE_LIBRATION",
+              phaseLibration
+            })
           }} />
         <LayerControls
           showEnvironment={moonState.showEnvironment}

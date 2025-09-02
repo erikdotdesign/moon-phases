@@ -4,6 +4,7 @@ export type MoonState = {
   playing: boolean;
   phase: number;
   phaseSpeed: number;
+  phaseLibration: boolean;
   showEnvironment: boolean;
   showElevation: boolean;
   showBloom: boolean;
@@ -15,6 +16,7 @@ export type MoonAction =
   | { type: "SET_PLAYING", playing: boolean } 
   | { type: "SET_PHASE", phase: number } 
   | { type: "SET_PHASE_SPEED"; phaseSpeed: number } 
+  | { type: "SET_PHASE_LIBRATION"; phaseLibration: boolean }
   | { type: "SET_SHOW_ENVIRONMENT"; showEnvironment: boolean }
   | { type: "SET_SHOW_ELEVATION"; showElevation: boolean }
   | { type: "SET_SHOW_BLOOM"; showBloom: boolean }
@@ -26,6 +28,7 @@ const moonReducer = (state: MoonState, action: MoonAction): MoonState => {
     case "SET_PLAYING": return { ...state, playing: action.playing };
     case "SET_PHASE": return { ...state, phase: action.phase };
     case "SET_PHASE_SPEED": return { ...state, phaseSpeed: action.phaseSpeed };
+    case "SET_PHASE_LIBRATION": return { ...state, phaseLibration: action.phaseLibration };
     case "SET_SHOW_ENVIRONMENT": return { ...state, showEnvironment: action.showEnvironment };
     case "SET_SHOW_ELEVATION": return { ...state, showElevation: action.showElevation };
     case "SET_SHOW_BLOOM": return { ...state, showBloom: action.showBloom };
