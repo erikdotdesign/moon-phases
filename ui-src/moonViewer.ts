@@ -92,7 +92,7 @@ export class MoonViewer {
   private initCamera(width: number, height: number) {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.camera.position.set(5, 1, 0.5);
+    this.camera.position.set(5, 0, 0);
     this.camera.lookAt(0, 0, 0);
   }
 
@@ -208,7 +208,7 @@ export class MoonViewer {
     this.sphere = new THREE.Mesh(geom, mat);
     this.sphere.userData.radius = radius;
     this.baseTilt = this.degreesToRadians(tilt);
-    this.sphere.rotation.x = -this.baseTilt;
+    this.sphere.rotation.z = -this.baseTilt;
 
     this.scene.add(this.sphere);
     this.setPhase(phase);
@@ -281,9 +281,9 @@ export class MoonViewer {
 
     if (this.showLibration) {
       this.sphere.rotation.y = LIBRATION.long * Math.sin(this.currentPhase * Math.PI * 2);
-      this.sphere.rotation.x = -this.baseTilt + LIBRATION.lat * Math.sin(this.currentPhase * Math.PI);
+      this.sphere.rotation.x = LIBRATION.lat * Math.sin(this.currentPhase * Math.PI);
     } else {
-      this.sphere.rotation.set(-this.baseTilt, 0, 0);
+      this.sphere.rotation.set(0, 0, 0);
     }
   }
 
