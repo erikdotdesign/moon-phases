@@ -5,8 +5,8 @@ import useRecorder from "./useRecorder";
 import usePluginStorage from "./usePluginStorage";
 import MoonCanvas from "./MoonCanvas";
 import MoonControls from "./MoonControls";
-import "./App.css";
 import PhaseButtons from "./PhaseButtons";
+import "./App.css";
 
 const App = () => {
   const [moonState, moonStateDispatch] = useReducer(moonReducer, {

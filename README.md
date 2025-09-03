@@ -1,57 +1,65 @@
-# Planets — Figma Plugin  
+# Moon Phases — Figma Plugin  
 
-Animated **3D renders** of the Sun, planets, dwarf planets, and moons — right inside Figma.  
-Export still images or looping videos of celestial objects with full control over **lighting, rotation, and layers**.  
+Animated and still **3D renders of all moon phases** — right inside Figma.  
+Export realistic moon visuals with full control over **phase, lighting, and layers**.  
 
-![cover](planets-cover.png) 
+![cover](moon-phases-cover.png) 
 
 ## Features  
 
-- **21 celestial models** included:  
-  Sun, Mercury, Venus, Earth, Moon, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto, Ganymede, Titan, Callisto, Io, Europa, Triton, Ceres, Haumea, Makemake, Eris
+- **Phase Controls**  
+  - Granular **phase offset slider** for precise control  
+  - **Animation speed slider** to play through lunar cycles  
+  - **Libration toggle** for realistic moon tilt  
 
-- **Controls for realism & style**  
-  - Lighting intensity & direction  
-  - Planetary rotation speed and tilt
-  - Background, elevation, and atmosphere toggles
+- **Layer Controls**  
+  - **Starry / transparent background** toggle  
+  - **Elevation toggle** for crater depth detail  
+  - **Bloom toggle** for a glowing moon effect  
 
-- **Export options**  
-  - 1200×1200 still images (`.png`)  
-  - Looping videos (`.webm`, up to 1 minute)  
+- **Quick Phase Buttons**  
+  - 8 preset buttons for common phases  
+  - **"Today" button** to instantly view the current moon phase  
 
-- **Smart resizing**  
-  - Export matches selection bounds  
-  - Defaults to viewport size if nothing selected  
+- **Export Options**  
+  - **1200×1200 still PNG** snapshots  
+  - **Looped WEBM exports** (up to 60s)  
+  - **Smart resizing** — match export size to your Figma selection  
 
-- **Theme support**  
-  - Adapts seamlessly to Figma’s **Light** and **Dark** modes  
+- **Figma Native**  
+  - Supports **light and dark themes**  
+  - Smooth integration into your design workflow  
 
 ## Getting Started  
 
-1. Open the **Figma Community** and search for **Planets** 
-2. Select a frame or leave nothing selected to use your viewport  
-3. Launch **Planets** from the plugin menu  
-4. Choose your object, adjust settings, and **Render → Export**  
+1. Install the plugin from the [Figma Community](#)  
+2. Open **Plugins → moon-phases** in your Figma file  
+3. Adjust settings, view phases, and export assets  
 
-## Controls  
+## Example Use Cases  
 
-- **Object:** Pick a planet, dwarf planet, moon, or the sun  
-- **Lighting:** Adjust intensity, position, and shadow detail  
-- **Rotation:** Static or animated spin, with or without tilt
-- **Layers:** Transparent or starfield background, plus optional elevation and atmosphere
-
-## Exports  
-
-- **Still Image (PNG):** 1200×1200 max resolution  
-- **Animated Video (WEBM):** Up to 60 seconds  
-- **Smart Fit:** Automatically scales export to match your selection or viewport  
+- UI/UX mockups with realistic moon visuals  
+- Educational diagrams of lunar phases  
+- Motion design with looping phase animations  
+- Creative artwork and astronomy-inspired graphics  
 
 ## Development  
+
+Clone this repo and run locally:  
+
+```bash
+git clone https://github.com/erikdotdesign/moon-phases.git
+cd moon-phases
+npm install
+npm run dev
+Load the manifest.json into Figma → Plugins → Development → Import plugin from manifest…
+```
 
 This plugin is built with:  
 - [Three.js](https://threejs.org/) for 3D rendering  
 - [Figma Plugin API](https://www.figma.com/plugin-docs/)  
 - React + TypeScript  
+- NASA Moon Kit
 
 ## License 
 
